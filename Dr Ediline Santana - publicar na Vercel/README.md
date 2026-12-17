@@ -1,6 +1,6 @@
 # Site da Dra. Ediline Santana
 
-Site responsivo com página estática e API Node.js serverless na Vercel. Agenda, reservas, contas administrativas, fotos da hero, galeria de procedimentos e ntfy usam o Supabase (Database e Storage). O segredo `service_role` permanece somente no servidor.
+Site responsivo com página estática e API Node.js serverless na Vercel. Agenda, reservas, contas administrativas, fotos da hero, galeria de procedimentos e ntfy usam o Supabase (Database e Storage). A chave secreta do Supabase permanece somente no servidor.
 
 ## Arquivos de publicação
 
@@ -14,7 +14,7 @@ O agendamento pede unidade, tratamento, data, horário e contato. A unidade tamb
 
 ## Segurança e inspeção
 
-O painel usa cookie de sessão assinado `HttpOnly`, `SameSite=Strict` e `Secure` em produção, validação do usuário no Supabase, limite de tentativas de login por instância, validação de origem nas ações administrativas, CSP e cabeçalhos contra enquadramento e MIME incorreto. A chave Supabase privilegiada existe somente nas variáveis de ambiente do servidor.
+O painel usa cookie de sessão assinado `HttpOnly`, `SameSite=Strict` e `Secure` em produção, validação do usuário no Supabase, limite de tentativas de login por instância, validação de origem nas ações administrativas, CSP e cabeçalhos contra enquadramento e MIME incorreto. A chave Supabase privilegiada existe somente nas variáveis de ambiente do servidor. Configure-a como `SUPABASE_SECRET_KEY` (`sb_secret_...`); a chave legada continua compatível via `SUPABASE_SERVICE_ROLE_KEY`.
 
 Um site público não consegue impedir que alguém veja seu HTML, CSS, imagens ou dados enviados ao navegador. Desativar seleção de texto ou o menu do botão direito não esconde o código e prejudica acessibilidade; a proteção real está no servidor e no banco.
 

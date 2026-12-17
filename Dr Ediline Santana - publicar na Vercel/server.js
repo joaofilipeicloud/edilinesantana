@@ -6,14 +6,17 @@ const crypto = require('node:crypto');
 const ROOT = __dirname;
 const PORT = Number(process.env.PORT || 3000);
 const SUPABASE_URL = (process.env.SUPABASE_URL || '').replace(/\/$/, '');
-const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
+const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
+const supabaseKeyHeaders = () => SUPABASE_SERVICE_ROLE_KEY?.startsWith('sb_secret_')
+  ? { apikey:SUPABASE_SERVICE_ROLE_KEY }
+  : { apikey:SUPABASE_SERVICE_ROLE_KEY, Authorization:`Bearer ${SUPABASE_SERVICE_ROLE_KEY}` };
 const loginAttempts = new Map();
 const mime = { '.html':'text/html; charset=utf-8', '.css':'text/css; charset=utf-8', '.js':'text/javascript; charset=utf-8', '.json':'application/json; charset=utf-8', '.png':'image/png' };
 const send = (res, status, data, headers={}) => { res.writeHead(status, { 'Content-Type':'application/json; charset=utf-8', 'Cache-Control':'no-store', ...headers }); res.end(JSON.stringify(data)); };
 const body = (req,maxBytes=20000) => new Promise((resolve,reject)=>{let raw='';req.on('data',c=>{raw+=c;if(raw.length>maxBytes)req.destroy()});req.on('end',()=>{try{resolve(JSON.parse(raw||'{}'))}catch{reject(new Error('JSON inválido'))}});req.on('error',reject)});
 async function db(route, options={}) {
-  if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) throw Error('Configure SUPABASE_URL e SUPABASE_SERVICE_ROLE_KEY nas variáveis de ambiente.');
-  const response = await fetch(`${SUPABASE_URL}/rest/v1/${route}`, { ...options, headers:{ apikey:SUPABASE_SERVICE_ROLE_KEY, Authorization:`Bearer ${SUPABASE_SERVICE_ROLE_KEY}`, 'Content-Type':'application/json', ...(options.headers||{}) }, signal:AbortSignal.timeout(10000) });
+  if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) throw Error('Configure SUPABASE_URL e SUPABASE_SECRET_KEY nas variáveis de ambiente.');
+  const response = await fetch(`${SUPABASE_URL}/rest/v1/${route}`, { ...options, headers:{ ...supabaseKeyHeaders(), 'Content-Type':'application/json', ...(options.headers||{}) }, signal:AbortSignal.timeout(10000) });
   const value = await response.json().catch(()=>null);
   if (!response.ok) { const error = new Error(value?.message || value?.hint || 'Falha ao acessar o Supabase.'); error.status=response.status; throw error; }
   return value;
@@ -28,11 +31,11 @@ async function uploadImage(objectPath,mime,data){
   const signatures={'image/jpeg':buffer[0]===0xff&&buffer[1]===0xd8&&buffer[2]===0xff,'image/png':buffer.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10])),'image/webp':buffer.toString('ascii',0,4)==='RIFF'&&buffer.toString('ascii',8,12)==='WEBP'};
   if(!signatures[mime])throw Object.assign(new Error('O arquivo não corresponde ao formato informado.'),{status:400});
   const target=`${SUPABASE_URL}/storage/v1/object/clinic-media/${objectPath.split('/').map(encodeURIComponent).join('/')}`;
-  const response=await fetch(target,{method:'PUT',headers:{apikey:SUPABASE_SERVICE_ROLE_KEY,Authorization:`Bearer ${SUPABASE_SERVICE_ROLE_KEY}`,'Content-Type':mime,'x-upsert':'true'},body:buffer,signal:AbortSignal.timeout(20000)});
+  const response=await fetch(target,{method:'PUT',headers:{...supabaseKeyHeaders(),'Content-Type':mime,'x-upsert':'true'},body:buffer,signal:AbortSignal.timeout(20000)});
   if(!response.ok)throw Object.assign(new Error('O Supabase Storage recusou a imagem.'),{status:response.status});
   return publicImageUrl(objectPath);
 }
-async function deleteStoredImage(objectPath){const target=`${SUPABASE_URL}/storage/v1/object/clinic-media/${objectPath.split('/').map(encodeURIComponent).join('/')}`;const response=await fetch(target,{method:'DELETE',headers:{apikey:SUPABASE_SERVICE_ROLE_KEY,Authorization:`Bearer ${SUPABASE_SERVICE_ROLE_KEY}`},signal:AbortSignal.timeout(15000)});if(!response.ok&&response.status!==404)throw Error('Não foi possível remover a imagem do Storage.');}
+async function deleteStoredImage(objectPath){const target=`${SUPABASE_URL}/storage/v1/object/clinic-media/${objectPath.split('/').map(encodeURIComponent).join('/')}`;const response=await fetch(target,{method:'DELETE',headers:supabaseKeyHeaders(),signal:AbortSignal.timeout(15000)});if(!response.ok&&response.status!==404)throw Error('Não foi possível remover a imagem do Storage.');}
 const cookie = req => (req.headers.cookie||'').split(';').map(x=>x.trim()).find(x=>x.startsWith('ed_session='))?.slice(11);
 const validUsername = value => typeof value==='string'&&/^[a-z0-9._-]{3,40}$/.test(value.trim().toLowerCase());
 const siteOrigin = req => { try { const configured=process.env.PUBLIC_SITE_URL; return configured?new URL(configured).origin:`https://${req.headers.host}`; } catch { return `https://${req.headers.host}`; } };

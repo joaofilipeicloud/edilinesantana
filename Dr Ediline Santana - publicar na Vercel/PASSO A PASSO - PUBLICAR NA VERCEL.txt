@@ -41,11 +41,10 @@ gerada automaticamente no deploy e não precisa ser enviada ao GitHub.
    agendamentos, contas do painel, galeria e as políticas de armazenamento.
    Se já havia executado uma versão anterior desse schema, execute esta versão
    novamente para atualizar unidades e galeria.
-5) Em Project Settings > API, copie:
-     Project URL
-     service_role secret key
-   A service_role permite operações administrativas. Trate-a como senha: coloque-a
-   somente nas variáveis da Vercel e nunca no HTML, em mensagens ou no GitHub.
+5) Em Project Settings > API Keys (ou no botão Connect), copie o Project URL e crie
+   uma chave Secret (`sb_secret_...`). Não use a chave Publishable (`sb_publishable_`)
+   no servidor. A chave Secret permite operações administrativas: mantenha-a somente
+   nas variáveis da Vercel, nunca no HTML, em mensagens ou no GitHub.
 
 2. ENVIAR O PROJETO PARA O GITHUB
 ---------------------------------
@@ -70,7 +69,7 @@ gerada automaticamente no deploy e não precisa ser enviada ao GitHub.
    credenciais separadas; não exponha as credenciais de produção em previews.
 
      SUPABASE_URL                 Project URL copiada do Supabase
-     SUPABASE_SERVICE_ROLE_KEY    chave secreta service_role
+     SUPABASE_SECRET_KEY          chave Secret sb_secret_ do Supabase
      SESSION_SECRET               segredo aleatório longo, exclusivo deste site
      ADMIN_USERNAME               primeiro usuário do painel (3 a 40 caracteres)
      ADMIN_PASSWORD               senha inicial forte, com pelo menos 12 caracteres
@@ -160,7 +159,7 @@ OBSERVAÇÕES SOBRE SERVIÇOS E SEGURANÇA
   entre no Dashboard do Supabase e reative o projeto.
 - A Vercel Functions limita o corpo de cada requisição a 4,5 MB no fluxo usado aqui;
   por isso a foto é comprimida antes do envio pelo painel.
-- Nunca coloque SUPABASE_SERVICE_ROLE_KEY ou SESSION_SECRET no navegador ou GitHub.
+- Nunca coloque SUPABASE_SECRET_KEY ou SESSION_SECRET no navegador ou GitHub.
 - Um site precisa enviar HTML, CSS e JavaScript ao navegador para exibi-los. Não é
   possível impedir inspeção de forma confiável; proteja segredos no servidor e no
   Supabase, como configurado neste projeto.
