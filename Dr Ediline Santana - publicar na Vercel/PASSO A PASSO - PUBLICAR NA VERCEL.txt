@@ -1,0 +1,174 @@
+PASSO A PASSO — PUBLICAR O SITE NA VERCEL
+Dra. Ediline Santana
+============================================================
+
+Este guia configura o site, a agenda, o painel administrativo, as fotos, as duas
+unidades e as notificações ntfy. O site usa a Vercel para a página e a API e o
+Supabase para banco de dados e armazenamento das imagens.
+
+IMPORTANTE SOBRE O PLANO VERCEL
+-------------------------------
+A Vercel Hobby é gratuita, mas seus termos destinam esse plano a projetos pessoais
+e não comerciais. Como este é o site de uma clínica, confirme os termos e o preço
+atual da Vercel Pro antes de usar o site publicamente para a atividade comercial.
+Não conte com a hospedagem comercial da clínica como gratuita na Vercel Hobby.
+
+ARQUIVOS QUE PRECISAM IR PARA O GITHUB
+--------------------------------------
+Envie a pasta completa do projeto e mantenha a estrutura abaixo:
+
+  index.html
+  server.js
+  package.json
+  vercel.json
+  api/[...path].js
+  scripts/build.js
+  assets/ediline-santana.png
+  supabase/schema.sql
+  README.md
+  .gitignore
+
+Não publique arquivos .env, senhas, tokens ou a chave service_role. A pasta dist é
+gerada automaticamente no deploy e não precisa ser enviada ao GitHub.
+
+1. PREPARAR O SUPABASE
+----------------------
+1) Entre em https://supabase.com/dashboard e crie ou abra o projeto da clínica.
+2) No menu SQL Editor, escolha New query.
+3) Abra o arquivo supabase/schema.sql deste projeto, copie todo o conteúdo, cole
+   no editor e clique em Run.
+4) Confira que o editor terminou sem erro. O script prepara as tabelas de agenda,
+   agendamentos, contas do painel, galeria e as políticas de armazenamento.
+   Se já havia executado uma versão anterior desse schema, execute esta versão
+   novamente para atualizar unidades e galeria.
+5) Em Project Settings > API, copie:
+     Project URL
+     service_role secret key
+   A service_role permite operações administrativas. Trate-a como senha: coloque-a
+   somente nas variáveis da Vercel e nunca no HTML, em mensagens ou no GitHub.
+
+2. ENVIAR O PROJETO PARA O GITHUB
+---------------------------------
+1) Crie uma conta em https://github.com, se ainda não tiver.
+2) Crie um repositório. É recomendável deixá-lo Private.
+3) Envie os arquivos indicados no início deste guia. Não mude os nomes das pastas.
+4) Confira a lista de arquivos e confirme que não enviou .env nem credenciais.
+
+3. CRIAR O PROJETO NA VERCEL
+----------------------------
+1) Acesse https://vercel.com e entre usando a conta GitHub.
+2) Clique em Add New... > Project.
+3) Importe o repositório do site.
+4) Em Configure Project, use estas opções:
+     Framework Preset: Other
+     Root Directory: ./ (raiz do repositório)
+     Build Command: npm run build
+     Output Directory: dist
+     Install Command: npm install
+5) Em Environment Variables, adicione as variáveis abaixo. Marque Production.
+   Se quiser criar deployments de Preview, use outro projeto Supabase de teste e
+   credenciais separadas; não exponha as credenciais de produção em previews.
+
+     SUPABASE_URL                 Project URL copiada do Supabase
+     SUPABASE_SERVICE_ROLE_KEY    chave secreta service_role
+     SESSION_SECRET               segredo aleatório longo, exclusivo deste site
+     ADMIN_USERNAME               primeiro usuário do painel (3 a 40 caracteres)
+     ADMIN_PASSWORD               senha inicial forte, com pelo menos 12 caracteres
+     NODE_ENV                     production
+     PUBLIC_SITE_URL              endereço público HTTPS do site
+
+   Para criar o SESSION_SECRET no Windows com Node.js instalado, abra PowerShell
+   dentro da pasta do projeto e rode:
+
+     node -e "console.log(require('node:crypto').randomBytes(48).toString('hex'))"
+
+   Copie o resultado diretamente para a Vercel. Não reutilize esse valor em outro
+   site nem o envie ao GitHub. Guarde também ADMIN_PASSWORD em um gerenciador de
+   senhas: ela cria a conta proprietária se a tabela admin_users ainda estiver vazia.
+   Depois do primeiro login, crie outros acessos em “Acessos ao painel”.
+
+6) Clique em Deploy e aguarde a publicação inicial.
+7) A Vercel exibirá um endereço terminando em .vercel.app. Abra esse endereço em
+   HTTPS; não teste abrindo o index.html diretamente do computador.
+8) Depois de escolher o domínio definitivo, ajuste PUBLIC_SITE_URL para a URL
+   completa, por exemplo https://www.seudominio.com.br, e faça um novo deploy.
+   Se usar apenas o endereço .vercel.app, informe essa URL.
+
+4. CONFERIR A PUBLICAÇÃO E CONFIGURAR O PAINEL
+----------------------------------------------
+1) Abra a página inicial e confira as fotos, transições, navegação e layout no
+   celular e no computador.
+2) Teste o agendamento nas duas unidades:
+     Feira de Santana — Rua Castro Alves, 1314
+     Santo Estêvão — Shopping LM, 2º andar, sala 16, 3º piso
+3) Clique no cadeado no canto superior direito e entre com ADMIN_USERNAME e
+   ADMIN_PASSWORD definidos na Vercel.
+4) No painel configure os dias e horários disponíveis e salve a agenda.
+5) Abra “Notificações ntfy”, ative, informe o servidor HTTPS (normalmente
+   https://ntfy.sh) e o tópico inscrito no aplicativo ntfy; salve a configuração.
+   Use um tópico longo e difícil de adivinhar. Tópicos públicos podem ser lidos
+   por qualquer pessoa que saiba o endereço; não envie dados sensíveis neles.
+6) Em “Fotos do site”, atualize a foto principal e adicione imagens de procedimentos.
+   O navegador reduz as fotos antes do envio para caber no limite da API da Vercel.
+7) Em “Acessos ao painel”, crie usuários individuais. Use senhas fortes de pelo
+   menos 12 caracteres e remova acessos que não são mais necessários.
+8) Faça um agendamento de teste e confira se ele aparece no painel e se chega uma
+   notificação ntfy. Depois, cancele ou remova o agendamento de teste.
+
+5. DOMÍNIO PRÓPRIO (OPCIONAL)
+-----------------------------
+1) Compre/tenha um domínio e abra o projeto na Vercel.
+2) Vá para Settings > Domains e adicione o domínio.
+3) Copie os registros DNS indicados pela Vercel e configure-os no serviço onde o
+   domínio foi comprado. Aguarde a validação do DNS e a emissão do HTTPS.
+4) Defina PUBLIC_SITE_URL com o domínio HTTPS definitivo e faça redeploy.
+5) Confirme que o endereço abre, que o login funciona e que o navegador mostra a
+   conexão HTTPS segura.
+
+6. GOOGLE E BUSCA (GRATUITO)
+----------------------------
+1) Com o endereço público definido, acesse https://search.google.com/search-console.
+2) Adicione uma propriedade Prefixo do URL com a URL HTTPS do site.
+3) Selecione a verificação por tag HTML, copie a meta-tag dada pelo Google e
+   acrescente-a dentro de <head> em index.html. Envie a alteração ao GitHub; a
+   Vercel fará outro deploy automaticamente.
+4) Volte ao Search Console e clique em Verificar.
+5) Em Sitemaps, envie sitemap.xml. A página inicial do site já fornece título,
+   descrição, dados estruturados, canonical e robots.txt.
+6) Use Inspeção de URL para pedir a indexação da página inicial.
+7) Se a clínica recebe pacientes presencialmente, atualize também o Perfil da
+   Empresa no Google com nome, telefone, endereços e horários corretos das duas
+   unidades. Peça avaliações reais e mantenha esses dados consistentes.
+
+   Esses passos ajudam o Google a descobrir e entender o site, mas não garantem
+   quando ele será indexado nem a posição nos resultados.
+
+7. ATUALIZAÇÕES FUTURAS
+-----------------------
+1) Edite os arquivos na pasta do projeto.
+2) Envie as alterações para o mesmo repositório GitHub.
+3) A Vercel iniciará um novo deployment automaticamente.
+4) Abra Deployments na Vercel e espere o novo deployment ficar Ready antes de
+   conferir a versão atualizada.
+5) Se o schema do Supabase mudar, revise supabase/schema.sql e execute a atualização
+   no SQL Editor antes ou junto da publicação correspondente.
+
+OBSERVAÇÕES SOBRE SERVIÇOS E SEGURANÇA
+--------------------------------------
+- A agenda e as imagens ficam no Supabase. Não apague o projeto nem as tabelas.
+- O plano Free do Supabase pode pausar projetos sem atividade. Se isso ocorrer,
+  entre no Dashboard do Supabase e reative o projeto.
+- A Vercel Functions limita o corpo de cada requisição a 4,5 MB no fluxo usado aqui;
+  por isso a foto é comprimida antes do envio pelo painel.
+- Nunca coloque SUPABASE_SERVICE_ROLE_KEY ou SESSION_SECRET no navegador ou GitHub.
+- Um site precisa enviar HTML, CSS e JavaScript ao navegador para exibi-los. Não é
+  possível impedir inspeção de forma confiável; proteja segredos no servidor e no
+  Supabase, como configurado neste projeto.
+- Regras dos planos e limites podem mudar. Confira as páginas oficiais antes de
+  publicar ou contratar:
+    https://vercel.com/docs/plans/hobby
+    https://vercel.com/docs/functions/limitations
+    https://vercel.com/docs/environment-variables
+    https://supabase.com/pricing
+
+FIM
